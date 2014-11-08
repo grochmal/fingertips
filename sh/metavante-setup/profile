@@ -1,0 +1,86 @@
+#!/bin/bash
+# .profile
+# --------
+
+# Definitions.
+export USER=mgrochma
+choosesys_bin=/opt/bin/choosesys
+makeinc_bin=/opt/bin/makeinc.std
+
+# Allow gnu screen within xterm
+export TERM=xterm
+
+# If this is a box with Cortex on it set the environment.
+if [ -e "$choosesys_bin" ]
+then
+    . $choosesys_bin -a
+    export BACKINGTREE="$CTXUSR"
+
+    # We should have BACKINGTREE (CTXUSR) after running the set script.
+    if [ "$BACKINGTREE" ]
+    then
+        tree_end=`echo $BACKINGTREE | sed -e 's!.*/!!'`
+        maint=`echo $BACKINGTREE | sed -e 's/.*maint.*/maint/'`
+        if [ "$maint" == "maint" ]
+        then
+            WORKINGTREE="/share/homes/$USER/cortex/maint/$tree_end"
+            export WORKINGTREE
+        else
+            WORKINGTREE="/share/homes/$USER/cortex/project/$tree_end"
+            export WORKINGTREE
+        fi
+    fi
+
+else
+    echo "Could not find $choosesys_bin, this is probably a Linux box"
+fi
+
+# If we are running Cortex makes.
+if [ -e "$makeinc_bin" ]
+then
+    export MAKEINC="$makeinc_bin"
+fi
+
+# Miscleaneous environment variables.
+export WARNS_AS_ERRORS=YES
+
+# Set the PATH.
+function append_to_path
+{
+    export PATH="$PATH:$1"
+}
+append_to_path "/share/homes/$USER/bin"
+append_to_path /opt/bin
+append_to_path /usr/local/bin
+append_to_path "$HOME/bin"
+append_to_path /usr/bin
+append_to_path /usr/local/perforce/bin
+append_to_path /etc
+append_to_path /usr/sbin
+append_to_path /usr/ucb
+append_to_path /usr/bin/X11
+append_to_path /bin
+append_to_path /sbin
+
+# Set up the CDPATH so it looks in $HOME first.
+function add_to_cdpath
+{
+    export CDPATH="$CDPATH:$1"
+}
+add_to_cdpath "$HOME/cortex"
+add_to_cdpath "$HOME/cortex/src"
+if [ "$CTXUSR" ]
+then
+    add_to_cdpath "$CTXUSR"
+    add_to_cdpath "$CTXUSR/src"
+fi
+
+add_to_cdpath "$HOME/cortex/project"
+
+# Runt the set script for the user, which runs the set script for the system.
+setusr="/share/homes/$USER/.set$USER"
+. $setusr
+
+# This alias is only useful when logged as yourself.
+alias setwork='export WORKINGTREE=$PWD'
+

@@ -1,0 +1,7 @@
+p4c - Perforce extension for Cortex development
+-----------------------------------------------
+
+Scripts extending the perforce source control system for the development
+environment present in the offices responsible for Cortex.  The scripts are
+server based.
+

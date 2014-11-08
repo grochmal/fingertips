@@ -1,0 +1,169 @@
+#!/bin/bash
+# .setmgrochma
+# ------------
+
+# Definitions, user in lowercase not to conflict with system users.
+user=mgrochma
+dflt_cols=80
+dflt_lines=30
+ctxhostname_bin=/opt/bin/ctxhostname
+
+
+# Quick understanding about tput, first colors.
+black=0
+blue=1
+green=2
+cyan=3
+red=4
+magenta=5
+yelow=6
+white=7
+
+# Now define black and whote looks on the text.
+sgr01=`tput sgr 0 1`  # Turn off standout, turn on underline.
+sgr00=`tput sgr 0 0`  # Turn off standout, turn off underline.
+sgr11=`tput sgr 1 1`  # Turn on standout, turn on underline.
+sgr10=`tput sgr 1 0`  # Turn on standout, turn off underline.
+
+# Background only bold can be setup in two variables.
+bg_bold=`tput smso`
+off_bg_bold=`tput rmso`
+
+# Foreground bold and revese foregrond and background.
+fg_bold=`tput bold`
+rev=`tput rev`
+
+# Finally sgr0 resets all tput changes.
+off=`tput sgr0`
+
+# Off to the colors.
+fg_black=`tput setf $black`
+fg_blue=`tput setf $blue`
+fg_white=`tput setf $white`
+
+# And the user trail.
+user_tr="${fg_bold}${fg_black}"
+path_tr="${fg_bold}${fg_blue}"
+system_tr=""
+PS1="${off}${user_tr}- \u@\h${off} ${path_tr}\w${off}\\n${system_tr}\$ "
+
+# Set HOSTNAME if possible.
+if [ -e "$ctxhostname_bin" ]
+then
+    # Use Cortex definition for HOSTNAME.
+    HOSTNAME=`$ctxhostname_bin`
+    export HOSTNAME
+elif [ "$HOSTNAME" ]
+then
+    # Get just the name before the first dot.
+    HOSTNAME=`echo $HOSTNAME | sed -e s/[.].*//`
+    export HOSTNAME
+else
+    echo "Could not find $ctxhostname_bin or set HOSTNAME"
+fi
+
+# Set the terminal behavior.
+export TERM=xterm
+set -o vi
+
+# If the script is not called with arguments set the terminal itself.
+if [ $# == 0 ]
+then
+    # If we already have a terminal we get a configuration from it.
+    cur_cols=`tput cols`
+    cur_lines=`tput lines`
+    if [ "$cur_cols" ]
+    then
+        cols=$cur_cols
+    else
+        cols=$dflt_cols
+    fi
+
+    if [ "$cur_lines" ]
+    then
+        lines=$cur_lines
+    else
+        lines=$dflt_lines
+    fi
+
+    stty cols $cols
+    stty rows $lines
+    export COULMNS=$cols
+    export LINES=$lines
+    stty ispeed 115000
+    stty ospeed 115000
+    stty erase 
+    stty werase 
+    stty susp 
+    stty intr 
+fi
+
+# Set the personal binaries in the PATH.
+function add_to_path
+{
+    toadd=$1;
+    oldpath=`echo $PATH | sed -e "s#$toadd##"`
+    export PATH=$toadd:$oldpath
+}
+add_to_path "/share/homes/$user/bin"
+add_to_path /share/homes/utilities/preserve/scripts/db_extractor
+
+# Editor settings.
+export EDITOR=vim
+export FCEDIT=$EDITOR
+export VISUAL=$EDITOR
+export EDIT=$EDITOR
+export PAGER=less
+export VIMINIT="so /share/homes/$user/.vimrc"
+#export VIMINIT="/share/homes/mgrochma/.vimrc"
+#export T=". /share/homes/mgrochma/.setmgrochma"
+#export S=". /share/homes/mgrochma/.setmgrochma"
+
+export ctxcfg=${CTXUSR}/conf/ctxcfg
+export CTXCFG=${CTXUSR}/conf/ctxcfg
+
+# Get the username from id.
+username=`id | sed -e 's!).*!!' | sed -e 's!.*(!!'`;
+
+# Aliases for the current username.
+alias vi=vim
+alias note='cat > /dev/null'
+alias check='echo CTX=$CTXUSR; echo BACK=$BACKINGTREE; echo WORK=$WORKINGTREE;'
+alias gerp=grep
+alias jbos=jobs
+alias mkae=make
+alias meak=make
+alias amek=make
+alias akem=make
+alias maek=make
+alias sp=". /share/homes/$username/.profile"
+alias glim='glim $CTXUSR'
+alias ls='ls -CF'
+alias l='ls -l'
+alias ll='ls -lrt'
+alias la='ls -la'
+alias rmo='rm *.o'
+alias dbq='cat | db'
+alias cont='kill -s SIGCONT'
+alias ud='$TUXDIR/bin/ud'
+alias ud32='$TUXDIR/bin/ud32'
+alias nx='pushd +1'
+alias spin='i=1;
+while true; do
+    sleep 60;
+    echo $i;
+    let i=$i+1;
+done; '
+alias dbs='function dbsfun
+{
+    cmd=$1;
+    if [ "$DBTYPE" = "INFORMIX" ]
+    then
+        dbschema -d $DBNAME -ss -t $cmd;
+    else
+        echo "describe $cmd;"|db ;
+    fi;
+}
+
+dbsfun'
+

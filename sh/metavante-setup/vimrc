@@ -1,0 +1,241 @@
+
+" dirty terminal config, thankfully not needed anymore
+
+" for vt220 in vi mode
+":map <ESC>OA 
+":map <ESC>OB 
+":map <ESC>OC w
+":map <ESC>OD b
+":map! <ESC>OC ea
+":map! <ESC>OD bi
+":map! <ESC>OA <C-y>
+":map! <ESC>OB <C-e>
+":map <ESC>OC $
+":map <ESC>OD 0
+":map! <ESC>OC A
+":map! <ESC>OD I
+
+":if &term =~ "xterm" || $HOSTNAME =~ "ford"
+":    unmap <ESC>OC
+":    unmap <ESC>OD
+":    unmap <ESC>OA
+":    unmap <ESC>OB
+"":    unmap! <ESC>OC
+":    unmap! <ESC>OD
+":    unmap! <ESC>OA
+":    unmap! <ESC>OB
+"":    map <C-up> <C-y>
+":    map <ESC>[B <C-e>
+":    map <ESC>[C w
+"":    map <ESC>[D b
+":    map! <ESC>[C ea
+":    map! <ESC>[D bi
+":    map! <ESC>[A <C-y>
+":    map! <ESC>[B <C-e>
+":endif
+
+" mapings using j and k a lot simpler than the stuff above :)
+:map <C-k> <C-y>
+:map <C-j> <C-e>
+:map! <C-k> <ESC>l<C-y>i
+:map! <C-j> <ESC>l<C-e>i
+
+
+setlocal background=dark
+if has("unix")
+  let s:uname = system('echo -n $(uname)')
+  if v:shell_error | let s:uname = "Linux" | endif
+  " colors under AIX and HP are not trivial (:help terminal-options)
+  if "AIX" == s:uname
+    if has("terminfo")
+      setlocal t_Co=8
+      setlocal t_Sf=[3%p1%dm
+    else
+      setlocal t_Co=8
+      setlocal t_Sf=[3%dm
+    endif
+  endif
+  if "HP-UX" == s:uname
+    if has("terminfo")
+      setlocal t_Co=8
+      setlocal t_Sf=[3%p1%dm
+      setlocal t_Sb=[4%p1%dm
+    else
+      setlocal t_Co=8
+      setlocal t_Sf=[3%dm
+      setlocal t_Sb=[4%dm
+    endif
+  endif
+endif
+
+
+" New main function template on Ctrl + a
+map <C-a> :r /share/homes/mgrochma/.vimfunctions/funct_main.c<C-m>
+" New tuxedo service template on Ctrl + w, this breaks window navigation
+"map <C-w> :r /share/homes/mgrochma/.vimfunctions/funct_svc.c<C-m>
+" New private function template on Ctrl + v
+map <C-v> :r /share/homes/mgrochma/.vimfunctions/funct_private.c<C-m>
+" New public function template on Ctrl + x
+map <C-x> :r /share/homes/mgrochma/.vimfunctions/funct_public.c<C-m>
+" Print copyright header on Ctrl + c
+map <C-c> :r /share/homes/mgrochma/.vimfunctions/funct_copyright.c<C-m><C-p>dd26<C-n>p
+
+map \\ /^}<C-m>
+
+map <F6> :%s/^\(\t*\)\([^\t]\)\([^\t]*\)\t*\t/\1\2\3****/g<C-m>
+
+" The , run again the previous ex command
+map , :<C-p><C-m>
+
+" Backspace work always in the insert mode
+setlocal backspace=indent,eol,start
+
+" Show the number of lines selected by the command, number of line to go to
+setlocal showcmd
+
+" This changes indentation tabs into more meaningful @-------,
+" aslo shows line endings and trailing spaces
+setlocal list
+setlocal listchars=eol:$,tab:@>,trail:%
+
+function Incantations()
+	" This incantation shows all tabs that are not being used as indentshkdjhkdjhkdj
+	highlight NoIndentTab ctermbg=red guibg=red
+
+	" This incantation shows indents done using spaces
+	highlight SpaceIndent ctermbg=red guibg=red
+
+	" This incantation shows trailing spaces at the end of the line
+	highlight TrailingSpace ctermbg=red guibg=red
+
+	" This incantation highlights characters off the 80 cols limit
+	highlight LongLine ctermbg=red guibg=red
+endfun
+
+" Highlights incantation for NoIndetnTab
+function NoIndentTab()
+	match NoIndentTab /[^\t]\+\zs\t\+/
+endfun
+
+" Highlights incantation for TrailingSpace
+function TrailingSpace()
+	match TrailingSpace /\s\+$/
+endfun
+
+" Highlights incantation for SpaceIndent
+function SpaceIndent()
+	match SpaceIndent /^\t*\zs \+/
+endfun
+
+" Highlights incantation for LongLine
+function LongLine()
+	match LongLine /\%>79v.\+/
+endfun
+
+" The next function highlights incantations for ErroMsg
+" Errors
+function ShowErrors()
+	match ErrorMsg /Error\|ERROR\|error\|Err\|ERR\|err\|(S)\|(E)/
+endfun
+
+" Warning
+function ShowWarns()
+	match ErrorMsg /Warning\|WARNING\|warning\|Warn\|WARN\|warn\|(W)\|(I)/
+endfun
+
+function Script()
+    set expandtab
+    set softtabstop=4
+    set shiftwidth=4
+endfun
+
+function Code()
+    set noexpandtab
+    set tabstop=8
+    set shiftwidth=8
+endfun
+
+function! GlimFunc(str)
+	let @h = "! crossref ".a:str.""
+	@h
+endfun
+
+function! Glim(str)
+	let files = system("glimpse -H $CTXUSR/glimpse_index " . a:str)
+	let flist = split(files, "\n")
+	let counter = 1
+	for file in flist
+		echo "[" . counter . "] " . file
+		let counter = counter + 1
+	endfor
+	let cmd = input("fnum:")
+	if "q" == cmd
+		return 0
+	endif
+	let cmd = cmd - 1
+	let newfile = flist[cmd]
+	let pos = match(newfile, ':')
+	let fname = newfile[: pos - 1]
+	let fline = newfile[pos + 1 :]
+	let fline = substitute(fline, "\\s", "\\\\s*", "g")
+	let tmpfile = ['/' . fline]
+	let home = system("echo $HOME")
+	let home = home[:-2]
+	:call writefile(tmpfile, home . "/.cr_tmp")
+	let @v = "! vim -s ~/.cr_tmp " . fname
+	@v
+endfun
+
+" Now call the most used incantations
+call Incantations()
+call LongLine()
+
+let @g = "*£ve\"hy:call GlimFunc(@h)lh"
+
+" Syntax and spell checking of comments
+" When needed to spell check comments do
+" syntax off
+" set spell
+" To ask vim to suggest corrections use 'z='
+syntax on
+setlocal spell spelllang=en
+setlocal nospell
+
+setlocal splitright
+setlocal cursorline
+colorscheme elflord
+
+" Do not write after line 79,
+" use "gq" to autoformat the line
+set textwidth=79
+" color long lines
+highlight OverLenght term=inverse ctermbg=red guibg=red
+match OverLenght /\%>79v.\+/
+" never worked
+"matchadd('Error', '\%>'.&l:textwidth.'v.\+', -1)
+
+" Status line
+let stlFile='%#DiffAdd#%<%-18.18t '
+let stlFlags='%4.4r ft=%y ff=[%{&ff}]'
+let stlSep='%='
+let stlFields='%l,%c%V 0x%02B buf=%02n, %LL [%P]'
+let myStl=stlFile . stlFlags . stlSep . stlFields
+set laststatus=2
+set statusline=%!myStl
+hi statusline ctermfg=blue ctermbg=white
+
+" For perl code
+autocmd FileType perl set makeprg=perl\ %\ $*
+autocmd FileType perl set errorformat=%f:%l:%m
+autocmd FileType perl set autowrite
+
+" Temporary definitions.
+" Uncomented if I'm working on scritpts:
+" call Script()
+
+"set shiftwidth=8
+set noautoindent
+set cindent
+set cinkeys='0{,0},:,0#,!<Tab>,!^F'
+set cinoptions='>1s,i0:,l1,+4,(0,w1'
+
