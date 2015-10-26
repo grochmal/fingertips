@@ -1,0 +1,95 @@
+/* Reverse polish notation calculator.  */
+
+%{
+  #include <stdio.h>
+  #include <math.h>
+  #include "calc.h"   /* Contains definition of 'symrec'.  */
+  #include <ctype.h>
+  int yylex (void);
+  void yyerror (char const *);
+%}
+
+%union {
+  double    val;   /* For returning numbers.  */
+  symrec  *tptr;   /* For returning symbol-table pointers.  */
+}
+%token <val>  NUM        /* Simple double precision number.  */
+%token <tptr> VAR FNCT   /* Variable and Function.  */
+%type  <val>  exp
+
+/*%precedence '='*/
+%right '='
+%left '-' '+'
+%left '*' '/'
+/*%precedence NEG*/ /* negation--unary minus */
+%left NEG /* negation--unary minus */
+%right '^'      /* exponentiation */
+
+%% /* The grammar follows.  */
+
+input:
+  /* %empty */
+| input line
+;
+
+line:
+  '\n'
+| exp '\n'   { printf ("\t%.10g\n", $1); }
+| error '\n' { yyerrok;                  }
+;
+
+exp:
+  NUM                { $$ = $1;           }
+| exp '+' exp        { $$ = $1 + $3;      }
+| exp '-' exp        { $$ = $1 - $3;      }
+| exp '*' exp        { $$ = $1 * $3;      }
+| exp '/' exp        { $$ = $1 / $3;      }
+| '-' exp  %prec NEG { $$ = -$2;          }
+| exp '^' exp        { $$ = pow ($1, $3); }
+| '(' exp ')'        { $$ = $2;           }
+;
+
+%%
+
+/* The lexical analyzer returns a double floating point
+   number on the stack and the token NUM, or the numeric code
+   of the character read if not a number.  It skips all blanks
+   and tabs, and returns 0 for end-of-input.  */
+
+int
+yylex (void)
+{
+  int c;
+
+  /* Skip white space.  */
+  while ((c = getchar ()) == ' ' || c == '\t')
+    continue;
+
+  /* Process numbers.  */
+  if (c == '.' || isdigit (c))
+    {
+      ungetc (c, stdin);
+      scanf ("%lf", &yylval);
+      return NUM;
+    }
+
+  /* Return end-of-input.  */
+  if (c == EOF)
+    return 0;
+  /* Return a single char.  */
+  return c;
+}
+
+/* Called by yyparse on error.  */
+void
+yyerror (char const *s)
+{
+  fprintf (stderr, "%s\n", s);
+}
+
+int
+main (void)
+{
+  return yyparse ();
+}
+
